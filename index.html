@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>围栏工坊 | CPA 周长小游戏</title>
+    <style>
+      :root {
+        --ink: #22313d;
+        --muted: #657481;
+        --paper: #fffdf7;
+        --panel: rgba(255, 255, 255, 0.9);
+        --line: rgba(34, 49, 61, 0.14);
+        --green: #2f9f7a;
+        --green-dark: #19745a;
+        --blue: #4f87c8;
+        --coral: #e66f5a;
+        --gold: #f0b94c;
+        --violet: #8a77c8;
+        --shadow: 0 24px 70px rgba(45, 57, 66, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-height: 100%;
+        background: #eef7f0;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: Inter, "SF Pro Display", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+        background:
+          linear-gradient(140deg, rgba(47, 159, 122, 0.18), transparent 36%),
+          linear-gradient(220deg, rgba(230, 111, 90, 0.14), transparent 38%),
+          linear-gradient(180deg, #f6fbf5 0%, #edf6ff 54%, #fff6e8 100%);
+        overflow-x: hidden;
+      }
+
+      button,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid rgba(79, 135, 200, 0.42);
+        outline-offset: 3px;
+      }
+
+      .app {
+        width: min(1240px, calc(100% - 28px));
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 22px 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 370px);
+        gap: 18px;
+      }
+
+      .stage,
+      .coach {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(16px);
+      }
+
+      .stage {
+        min-width: 0;
+        padding: 18px;
+        display: grid;
+        grid-template-rows: auto auto auto 1fr auto;
+        gap: 14px;
+      }
+
+      .coach {
+        padding: 16px;
+        display: grid;
+        grid-template-rows: auto auto auto 1fr auto;
+        gap: 14px;
+      }
+
+      .topbar,
+      .stats,
+      .action-row,
+      .answer-row,
+      .tool-row,
+      .formula-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .topbar {
+        justify-content: space-between;
+      }
+
+      .brand {
+        display: grid;
+        gap: 4px;
+      }
+
+      .brand small {
+        color: var(--green-dark);
+        font-size: 0.78rem;
+        font-weight: 850;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.7rem, 3vw, 2.8rem);
+        line-height: 1.05;
+        letter-spacing: 0;
+      }
+
+      .stats {
+        min-width: 286px;
+      }
+
+      .stat {
+        flex: 1 1 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.68);
+        padding: 9px 10px;
+      }
+
+      .stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 1.16rem;
+      }
+
+      .cpa-track {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 9px;
+      }
+
+      .cpa-step {
+        min-height: 74px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        padding: 10px;
+        text-align: left;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 9px;
+        align-items: center;
+      }
+
+      .cpa-step[disabled] {
+        cursor: default;
+        opacity: 0.52;
+      }
+
+      .cpa-step.active {
+        border-color: rgba(47, 159, 122, 0.68);
+        background: rgba(47, 159, 122, 0.12);
+      }
+
+      .cpa-step.done {
+        border-color: rgba(240, 185, 76, 0.78);
+      }
+
+      .badge {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 950;
+        background: var(--green);
+      }
+
+      .cpa-step:nth-child(2) .badge {
+        background: var(--blue);
+      }
+
+      .cpa-step:nth-child(3) .badge {
+        background: var(--coral);
+      }
+
+      .cpa-step:nth-child(4) .badge {
+        background: var(--violet);
+      }
+
+      .cpa-step strong {
+        display: block;
+        font-size: 0.96rem;
+      }
+
+      .cpa-step span:last-child span {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .problem-card {
+        border: 1px solid rgba(230, 111, 90, 0.25);
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, rgba(230, 111, 90, 0.1), transparent 58%),
+          rgba(255, 255, 255, 0.82);
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .problem-card h2 {
+        font-size: clamp(1.08rem, 2vw, 1.36rem);
+        line-height: 1.25;
+      }
+
+      .problem-card p {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .playground {
+        min-height: 430px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 253, 247, 0.94)),
+          linear-gradient(90deg, rgba(34, 49, 61, 0.04) 1px, transparent 1px) 0 0 / 42px 42px,
+          linear-gradient(180deg, rgba(34, 49, 61, 0.04) 1px, transparent 1px) 0 0 / 42px 42px;
+        padding: clamp(12px, 2.2vw, 20px);
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+
+      .scene-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .scene-line strong {
+        color: var(--ink);
+        font-size: 1rem;
+      }
+
+      .concrete-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(190px, 250px);
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .shape-yard,
+      .string-card,
+      .grid-card,
+      .abstract-card,
+      .test-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.78);
+      }
+
+      .shape-yard {
+        min-height: 300px;
+        padding: 18px;
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+
+      .shape-svg {
+        width: min(100%, 520px);
+        height: auto;
+        display: block;
+      }
+
+      .shape-fill {
+        fill: rgba(47, 159, 122, 0.13);
+        stroke: rgba(34, 49, 61, 0.12);
+        stroke-width: 2;
+      }
+
+      .path-base {
+        fill: none;
+        stroke: rgba(34, 49, 61, 0.22);
+        stroke-width: 14;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .path-progress {
+        fill: none;
+        stroke: var(--coral);
+        stroke-width: 14;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke-dashoffset 0.28s ease;
+      }
+
+      .corner-dot {
+        fill: #fff;
+        stroke: var(--ink);
+        stroke-width: 3;
+      }
+
+      .length-tag {
+        fill: var(--ink);
+        font-size: 18px;
+        font-weight: 850;
+        text-anchor: middle;
+      }
+
+      .string-card {
+        padding: 14px;
+        display: grid;
+        grid-template-rows: auto auto 1fr;
+        gap: 12px;
+      }
+
+      .string-card h3,
+      .grid-card h3,
+      .abstract-card h3,
+      .test-card h3 {
+        font-size: 1rem;
+      }
+
+      .meter {
+        border: 1px solid rgba(47, 159, 122, 0.28);
+        border-radius: 8px;
+        padding: 12px;
+        background: rgba(47, 159, 122, 0.1);
+        display: grid;
+        gap: 4px;
+      }
+
+      .meter strong {
+        font-size: 1.7rem;
+      }
+
+      .segment-list {
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+
+      .segment {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 10px;
+        background: rgba(255, 255, 255, 0.76);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 800;
+      }
+
+      .segment.done {
+        border-color: rgba(47, 159, 122, 0.58);
+        background: rgba(47, 159, 122, 0.12);
+      }
+
+      .grid-card {
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .tile-board-wrap {
+        display: grid;
+        place-items: center;
+        min-height: 330px;
+      }
+
+      .tile-board {
+        position: relative;
+        width: min(100%, 430px);
+        aspect-ratio: 1 / 1;
+        display: grid;
+        grid-template-columns: repeat(var(--cols), 1fr);
+        grid-template-rows: repeat(var(--rows), 1fr);
+        border: 1px solid rgba(34, 49, 61, 0.18);
+        background: #fff;
+      }
+
+      .cell {
+        border-right: 1px solid rgba(34, 49, 61, 0.09);
+        border-bottom: 1px solid rgba(34, 49, 61, 0.09);
+        background: rgba(255, 255, 255, 0.8);
+      }
+
+      .cell.filled {
+        background: rgba(79, 135, 200, 0.16);
+      }
+
+      .edge-button {
+        position: absolute;
+        border-radius: 999px;
+        background: rgba(34, 49, 61, 0.24);
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+      }
+
+      .edge-button.horizontal {
+        height: 7px;
+        transform: translateY(-50%);
+      }
+
+      .edge-button.vertical {
+        width: 7px;
+        transform: translateX(-50%);
+      }
+
+      .edge-button.marked {
+        background: var(--coral);
+      }
+
+      .edge-button[disabled] {
+        cursor: default;
+      }
+
+      .count-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+        gap: 7px;
+      }
+
+      .count-bit {
+        min-height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.76);
+        font-weight: 850;
+      }
+
+      .count-bit.on {
+        color: #fff;
+        background: var(--coral);
+        border-color: transparent;
+      }
+
+      .abstract-card,
+      .test-card {
+        padding: clamp(16px, 3vw, 24px);
+        display: grid;
+        gap: 16px;
+      }
+
+      .formula-row {
+        flex-wrap: wrap;
+      }
+
+      .formula-choice,
+      .answer-choice,
+      .primary,
+      .secondary {
+        min-height: 44px;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-weight: 850;
+      }
+
+      .formula-choice,
+      .answer-choice {
+        border: 1px solid rgba(79, 135, 200, 0.34);
+        background: rgba(79, 135, 200, 0.11);
+      }
+
+      .formula-choice.selected,
+      .answer-choice.correct {
+        border-color: rgba(47, 159, 122, 0.7);
+        background: rgba(47, 159, 122, 0.2);
+      }
+
+      .formula-choice.wrong,
+      .answer-choice.wrong {
+        border-color: rgba(230, 111, 90, 0.75);
+        background: rgba(230, 111, 90, 0.18);
+      }
+
+      .equation {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(7px, 2vw, 14px);
+        flex-wrap: wrap;
+        font-size: clamp(1.8rem, 5vw, 3.9rem);
+        font-weight: 950;
+        line-height: 1;
+      }
+
+      .equation input {
+        width: 2.2em;
+        min-width: 96px;
+        border: 3px solid rgba(79, 135, 200, 0.55);
+        border-radius: 8px;
+        padding: 8px 6px;
+        text-align: center;
+        background: #fff;
+        font-weight: 950;
+      }
+
+      .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(80px, 1fr));
+        gap: 10px;
+      }
+
+      .primary {
+        color: #fff;
+        background: var(--green-dark);
+        box-shadow: 0 10px 20px rgba(25, 116, 90, 0.18);
+      }
+
+      .secondary {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.78);
+      }
+
+      .primary[disabled],
+      .secondary[disabled] {
+        opacity: 0.5;
+        cursor: default;
+        box-shadow: none;
+      }
+
+      .answer-row,
+      .action-row,
+      .tool-row {
+        flex-wrap: wrap;
+      }
+
+      .answer-row span {
+        color: var(--muted);
+        font-weight: 750;
+      }
+
+      .coach-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .coach-title h2 {
+        font-size: 1.24rem;
+      }
+
+      .level-dots {
+        display: flex;
+        gap: 5px;
+      }
+
+      .level-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(34, 49, 61, 0.16);
+      }
+
+      .level-dot.on {
+        background: var(--gold);
+      }
+
+      .talk {
+        border: 1px solid rgba(47, 159, 122, 0.24);
+        border-radius: 8px;
+        background: rgba(47, 159, 122, 0.1);
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .talk strong {
+        font-size: 1.04rem;
+      }
+
+      .talk p {
+        color: var(--muted);
+        line-height: 1.58;
+      }
+
+      .sense-board {
+        display: grid;
+        gap: 10px;
+        align-content: start;
+      }
+
+      .sense {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.68);
+        padding: 12px;
+        display: grid;
+        gap: 7px;
+      }
+
+      .sense span {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 850;
+        text-transform: uppercase;
+      }
+
+      .sense strong {
+        font-size: 0.98rem;
+        line-height: 1.35;
+      }
+
+      .test-options {
+        display: grid;
+        gap: 10px;
+      }
+
+      .test-option {
+        min-height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.78);
+        padding: 10px 12px;
+        text-align: left;
+        font-weight: 850;
+      }
+
+      .test-option.correct {
+        border-color: rgba(47, 159, 122, 0.72);
+        background: rgba(47, 159, 122, 0.2);
+      }
+
+      .test-option.wrong {
+        border-color: rgba(230, 111, 90, 0.72);
+        background: rgba(230, 111, 90, 0.18);
+      }
+
+      .result-box {
+        border: 1px solid rgba(240, 185, 76, 0.38);
+        border-radius: 8px;
+        background: rgba(240, 185, 76, 0.14);
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .hide {
+        display: none !important;
+      }
+
+      @media (max-width: 940px) {
+        .app {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+
+        .topbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .stats {
+          min-width: 0;
+        }
+
+        .concrete-wrap {
+          grid-template-columns: 1fr;
+        }
+
+        .shape-yard {
+          min-height: 270px;
+        }
+      }
+
+      @media (max-width: 660px) {
+        .app {
+          width: min(100% - 18px, 1240px);
+          padding: 10px 0;
+        }
+
+        .stage,
+        .coach {
+          padding: 12px;
+        }
+
+        .stats,
+        .cpa-track,
+        .choice-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+
+        .cpa-step {
+          min-height: 62px;
+        }
+
+        .equation input {
+          min-width: 74px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" aria-label="CPA 周长小游戏">
+      <section class="stage" aria-label="周长游戏区">
+        <header class="topbar">
+          <div class="brand">
+            <small>Singapore Math CPA</small>
+            <h1>围栏工坊</h1>
+          </div>
+          <div class="stats" aria-label="游戏状态">
+            <div class="stat"><span>任务</span><strong id="levelText">1/4</strong></div>
+            <div class="stat"><span>星星</span><strong id="scoreText">0</strong></div>
+            <div class="stat"><span>阶段</span><strong id="stageText">实物</strong></div>
+          </div>
+        </header>
+
+        <nav class="cpa-track" aria-label="CPA 三阶段和检测">
+          <button class="cpa-step active" data-stage="concrete" type="button">
+            <span class="badge">C</span>
+            <span><strong>实物</strong><span>沿外边围一圈</span></span>
+          </button>
+          <button class="cpa-step" data-stage="pictorial" type="button" disabled>
+            <span class="badge">P</span>
+            <span><strong>图像</strong><span>在方格上描边</span></span>
+          </button>
+          <button class="cpa-step" data-stage="abstract" type="button" disabled>
+            <span class="badge">A</span>
+            <span><strong>算式</strong><span>把边长加起来</span></span>
+          </button>
+          <button class="cpa-step" data-stage="test" type="button" disabled>
+            <span class="badge">T</span>
+            <span><strong>检测</strong><span>判断是否掌握</span></span>
+          </button>
+        </nav>
+
+        <section class="problem-card" aria-live="polite">
+          <h2 id="problemTitle">给花园装围栏</h2>
+          <p id="problemText"></p>
+        </section>
+
+        <section class="playground" id="playground" aria-live="polite"></section>
+
+        <div class="action-row">
+          <button class="primary" id="continueButton" type="button" disabled>继续</button>
+          <button class="secondary" id="sayButton" type="button">说一遍</button>
+        </div>
+      </section>
+
+      <aside class="coach" aria-label="提示区">
+        <div class="coach-title">
+          <h2>周长小黑板</h2>
+          <div class="level-dots" id="levelDots" aria-hidden="true"></div>
+        </div>
+
+        <section class="talk">
+          <strong id="coachLine">周长就是沿着封闭图形外边走一圈的总长度。</strong>
+          <p id="coachHint">先别急着背公式，先用眼睛和手找到“外面一圈”。</p>
+        </section>
+
+        <section class="sense-board">
+          <article class="sense">
+            <span>Boundary</span>
+            <strong id="boundaryText">外边：还没有走完</strong>
+          </article>
+          <article class="sense">
+            <span>Unit</span>
+            <strong id="unitText">单位：厘米</strong>
+          </article>
+          <article class="sense">
+            <span>Perimeter</span>
+            <strong id="perimeterText">周长：?</strong>
+          </article>
+        </section>
+
+        <div class="tool-row">
+          <button class="secondary" id="hintButton" type="button">提示</button>
+          <button class="secondary" id="againButton" type="button">本关重来</button>
+          <button class="secondary" id="restartButton" type="button">从头开始</button>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const levels = [
+        {
+          title: "小菜园围栏",
+          shape: "rectangle",
+          unit: "米",
+          lengths: [6, 3, 6, 3],
+          formula: "6 + 3 + 6 + 3",
+          formulaChoices: ["6 + 3", "6 + 3 + 6 + 3", "6 x 3"],
+          cells: [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]],
+          rows: 4,
+          cols: 5
+        },
+        {
+          title: "正方形花坛",
+          shape: "square",
+          unit: "厘米",
+          lengths: [5, 5, 5, 5],
+          formula: "5 x 4",
+          formulaChoices: ["5 x 4", "5 + 4", "5 x 5"],
+          cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
+          rows: 4,
+          cols: 4
+        },
+        {
+          title: "L形小路",
+          shape: "lshape",
+          unit: "米",
+          lengths: [4, 2, 2, 2, 2, 4],
+          formula: "4 + 2 + 2 + 2 + 2 + 4",
+          formulaChoices: ["4 + 2 + 4", "4 + 2 + 2 + 2 + 2 + 4", "4 x 4"],
+          cells: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [3, 2]],
+          rows: 4,
+          cols: 5
+        }
+      ];
+
+      const tests = [
+        {
+          prompt: "求周长时，图形里面画了一条线，要不要算？",
+          options: ["要算，因为它也是线", "不算，因为周长只算外边界", "只算一半"],
+          answer: 1,
+          feedback: "对。周长只看外边一圈，里面的线不是边界。"
+        },
+        {
+          prompt: "长方形长 8 厘米、宽 3 厘米，周长是多少？",
+          options: ["11 厘米", "22 厘米", "24 平方厘米"],
+          answer: 1,
+          feedback: "对。8 + 3 + 8 + 3 = 22 厘米。"
+        },
+        {
+          prompt: "两个图形周长一样，它们形状一定一样吗？",
+          options: ["一定一样", "不一定一样", "周长一样就面积一样"],
+          answer: 1,
+          feedback: "对。周长只说明外边总长度，不决定形状。"
+        }
+      ];
+
+      const stageNames = {
+        concrete: "实物",
+        pictorial: "图像",
+        abstract: "算式",
+        test: "检测"
+      };
+
+      const state = {
+        level: 0,
+        stage: "concrete",
+        traced: 0,
+        markedEdges: [],
+        selectedFormula: "",
+        solved: false,
+        score: 0,
+        misses: 0,
+        testIndex: 0,
+        testAnswers: []
+      };
+
+      const els = {
+        levelText: document.querySelector("#levelText"),
+        scoreText: document.querySelector("#scoreText"),
+        stageText: document.querySelector("#stageText"),
+        problemTitle: document.querySelector("#problemTitle"),
+        problemText: document.querySelector("#problemText"),
+        playground: document.querySelector("#playground"),
+        continueButton: document.querySelector("#continueButton"),
+        sayButton: document.querySelector("#sayButton"),
+        hintButton: document.querySelector("#hintButton"),
+        againButton: document.querySelector("#againButton"),
+        restartButton: document.querySelector("#restartButton"),
+        coachLine: document.querySelector("#coachLine"),
+        coachHint: document.querySelector("#coachHint"),
+        boundaryText: document.querySelector("#boundaryText"),
+        unitText: document.querySelector("#unitText"),
+        perimeterText: document.querySelector("#perimeterText"),
+        levelDots: document.querySelector("#levelDots"),
+        cpaSteps: Array.from(document.querySelectorAll(".cpa-step"))
+      };
+
+      function currentLevel() {
+        return levels[state.level];
+      }
+
+      function perimeterOf(level) {
+        return level.lengths.reduce((sum, value) => sum + value, 0);
+      }
+
+      function perimeterEdges(level) {
+        const occupied = new Set(level.cells.map(([x, y]) => `${x},${y}`));
+        const edges = [];
+        level.cells.forEach(([x, y]) => {
+          const candidates = [
+            { key: `${x},${y},top`, x1: x, y1: y, x2: x + 1, y2: y, neighbor: `${x},${y - 1}`, orientation: "horizontal" },
+            { key: `${x + 1},${y},right`, x1: x + 1, y1: y, x2: x + 1, y2: y + 1, neighbor: `${x + 1},${y}`, orientation: "vertical" },
+            { key: `${x},${y + 1},bottom`, x1: x, y1: y + 1, x2: x + 1, y2: y + 1, neighbor: `${x},${y + 1}`, orientation: "horizontal" },
+            { key: `${x},${y},left`, x1: x, y1: y, x2: x, y2: y + 1, neighbor: `${x - 1},${y}`, orientation: "vertical" }
+          ];
+          candidates.forEach((edge) => {
+            if (!occupied.has(edge.neighbor)) edges.push(edge);
+          });
+        });
+        return edges;
+      }
+
+      function resetLevel() {
+        state.stage = "concrete";
+        state.traced = 0;
+        state.markedEdges = [];
+        state.selectedFormula = "";
+        state.solved = false;
+        state.misses = 0;
+        render();
+      }
+
+      function restartGame() {
+        state.level = 0;
+        state.score = 0;
+        state.testIndex = 0;
+        state.testAnswers = [];
+        resetLevel();
+      }
+
+      function startTest() {
+        state.stage = "test";
+        state.testIndex = 0;
+        state.testAnswers = [];
+        render();
+      }
+
+      function setStage(stage) {
+        if (!canOpenStage(stage)) return;
+        state.stage = stage;
+        render();
+      }
+
+      function canOpenStage(stage) {
+        const level = currentLevel();
+        if (stage === "concrete") return true;
+        if (stage === "pictorial") return state.traced >= level.lengths.length;
+        if (stage === "abstract") return state.markedEdges.length >= perimeterEdges(level).length;
+        if (stage === "test") return state.level === levels.length - 1 && state.solved;
+        return false;
+      }
+
+      function nextStep() {
+        const level = currentLevel();
+        if (state.stage === "test") {
+          if (state.testAnswers.length >= tests.length) restartGame();
+          return;
+        }
+        if (state.solved) {
+          if (state.level === levels.length - 1) {
+            startTest();
+            return;
+          }
+          state.level += 1;
+          resetLevel();
+          return;
+        }
+        if (state.stage === "concrete" && state.traced >= level.lengths.length) {
+          state.stage = "pictorial";
+          render();
+          return;
+        }
+        if (state.stage === "pictorial" && state.markedEdges.length >= perimeterEdges(level).length) {
+          state.stage = "abstract";
+          render();
+        }
+      }
+
+      function updateShell() {
+        const level = currentLevel();
+        const edgeCount = state.stage === "pictorial" ? perimeterEdges(level).length : level.lengths.length;
+        els.levelText.textContent = state.stage === "test" ? "检测" : `${state.level + 1}/${levels.length}`;
+        els.scoreText.textContent = String(state.score);
+        els.stageText.textContent = stageNames[state.stage];
+        els.unitText.textContent = `单位：${level.unit}`;
+        els.boundaryText.textContent = state.stage === "test"
+          ? `检测：${state.testAnswers.length}/${tests.length}`
+          : `外边：${Math.min(edgeCount, state.stage === "concrete" ? state.traced : state.markedEdges.length)}/${edgeCount}`;
+        els.perimeterText.textContent = state.solved || state.stage === "test"
+          ? `周长：${perimeterOf(level)} ${level.unit}`
+          : "周长：?";
+        els.continueButton.disabled = !(
+          (state.stage === "concrete" && state.traced >= level.lengths.length) ||
+          (state.stage === "pictorial" && state.markedEdges.length >= perimeterEdges(level).length) ||
+          state.solved ||
+          (state.stage === "test" && state.testAnswers.length >= tests.length)
+        );
+        els.continueButton.textContent = state.stage === "test"
+          ? (state.testAnswers.length >= tests.length ? "再玩一次" : "继续")
+          : state.solved
+            ? (state.level === levels.length - 1 ? "进入检测" : "下一关")
+            : "继续";
+
+        els.cpaSteps.forEach((button) => {
+          const stage = button.dataset.stage;
+          const enabled = canOpenStage(stage);
+          button.disabled = !enabled;
+          button.classList.toggle("active", stage === state.stage);
+          button.classList.toggle(
+            "done",
+            (stage === "concrete" && state.traced >= level.lengths.length) ||
+              (stage === "pictorial" && state.markedEdges.length >= perimeterEdges(level).length) ||
+              (stage === "abstract" && state.solved) ||
+              (stage === "test" && state.testAnswers.length >= tests.length)
+          );
+        });
+
+        els.levelDots.innerHTML = levels
+          .map((_, index) => `<span class="level-dot ${index <= state.level ? "on" : ""}"></span>`)
+          .join("");
+      }
+
+      function updateWords() {
+        const level = currentLevel();
+        if (state.stage === "test") {
+          const finished = state.testAnswers.length >= tests.length;
+          els.problemTitle.textContent = finished ? "检测完成" : `检测题 ${state.testIndex + 1}`;
+          els.problemText.textContent = finished
+            ? "看分数不是为了结束，而是为了知道下一次该练哪里。"
+            : tests[state.testIndex].prompt;
+          els.coachLine.textContent = finished
+            ? `本次检测答对 ${state.testAnswers.filter(Boolean).length}/${tests.length} 题。`
+            : "现在不用操作图形，直接判断你是否真正理解周长。";
+          els.coachHint.textContent = finished
+            ? resultHint()
+            : "想一想：周长只关心外边一圈的总长度。";
+          return;
+        }
+
+        if (state.stage === "concrete") {
+          els.problemTitle.textContent = level.title;
+          els.problemText.textContent = `请按“沿边走一步”，让绳子沿着图形外边围一圈。每走一段，就把这段长度放进周长里。`;
+          els.coachLine.textContent = state.traced >= level.lengths.length
+            ? "已经回到起点，这一圈外边才完整。"
+            : "周长不是图形里面有多大，而是外边走一圈有多长。";
+          els.coachHint.textContent = state.traced >= level.lengths.length
+            ? "下一步把这一圈画到方格图上。"
+            : `下一段长度是 ${level.lengths[state.traced]} ${level.unit}。`;
+          return;
+        }
+
+        if (state.stage === "pictorial") {
+          const total = perimeterEdges(level).length;
+          els.problemTitle.textContent = "在方格纸上描外边";
+          els.problemText.textContent = `蓝色格子是图形，点亮所有外边。里面相邻的边不用点，因为它不是外边界。`;
+          els.coachLine.textContent = state.markedEdges.length >= total
+            ? "外边都描完了，方格边数就是这个图形的周长单位数。"
+            : "只点蓝色图形和空白相接的边。两个蓝色格子夹着的边不算。";
+          els.coachHint.textContent = state.markedEdges.length >= total
+            ? `这个图形外边一共有 ${total} 条小格边。`
+            : `已经描了 ${state.markedEdges.length} 条，还差 ${total - state.markedEdges.length} 条。`;
+          return;
+        }
+
+        els.problemTitle.textContent = "写成周长算式";
+        els.problemText.textContent = `把外边每一段长度相加。注意结果要带单位：${level.unit}。`;
+        els.coachLine.textContent = state.solved
+          ? `${level.formula} = ${perimeterOf(level)} ${level.unit}。每一段外边都算到了。`
+          : "公式只是把你刚才围一圈、描一圈的动作写短一点。";
+        els.coachHint.textContent = state.solved
+          ? "这就是 CPA：先摸到边界，再看见边界，最后用算式表示边界。"
+          : "先选正确算式，再输入周长。";
+      }
+
+      function shapePoints(shape) {
+        if (shape === "square") return "135,70 365,70 365,300 135,300 135,70";
+        if (shape === "lshape") return "110,70 350,70 350,170 240,170 240,290 110,290 110,70";
+        return "90,90 390,90 390,275 90,275 90,90";
+      }
+
+      function labelPositions(shape) {
+        if (shape === "square") {
+          return [[250, 50], [390, 190], [250, 330], [110, 190]];
+        }
+        if (shape === "lshape") {
+          return [[230, 48], [376, 122], [296, 158], [218, 238], [174, 316], [84, 182]];
+        }
+        return [[240, 70], [420, 190], [240, 310], [60, 190]];
+      }
+
+      function renderConcrete() {
+        const level = currentLevel();
+        const totalLength = perimeterOf(level);
+        const visibleLength = level.lengths.slice(0, state.traced).reduce((sum, value) => sum + value, 0);
+        const dashOffset = Math.max(0, 100 - (visibleLength / totalLength) * 100);
+        const segments = level.lengths
+          .map((value, index) => `
+            <div class="segment ${index < state.traced ? "done" : ""}">
+              <span>第 ${index + 1} 段</span>
+              <span>${value} ${level.unit}</span>
+            </div>
+          `)
+          .join("");
+        const labels = labelPositions(level.shape)
+          .map(([x, y], index) => `<text class="length-tag" x="${x}" y="${y}">${level.lengths[index]}${level.unit}</text>`)
+          .join("");
+
+        els.playground.innerHTML = `
+          <div class="scene-line">
+            <strong>绳子围一圈</strong>
+            <span>已走 ${state.traced}/${level.lengths.length} 段</span>
+          </div>
+          <div class="concrete-wrap">
+            <section class="shape-yard" aria-label="实物图形">
+              <svg class="shape-svg" viewBox="0 0 480 360" role="img" aria-label="${level.title}">
+                <polygon class="shape-fill" points="${shapePoints(level.shape).replace(/ 135,70$| 90,90$| 110,70$/, "")}"></polygon>
+                <polyline class="path-base" points="${shapePoints(level.shape)}"></polyline>
+                <polyline class="path-progress" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${dashOffset}" points="${shapePoints(level.shape)}"></polyline>
+                ${shapePoints(level.shape).split(" ").slice(0, -1).map((pair) => {
+                  const [x, y] = pair.split(",");
+                  return `<circle class="corner-dot" cx="${x}" cy="${y}" r="7"></circle>`;
+                }).join("")}
+                ${labels}
+              </svg>
+            </section>
+            <section class="string-card">
+              <h3>绳子长度</h3>
+              <div class="meter">
+                <span>已经围到</span>
+                <strong>${visibleLength} ${level.unit}</strong>
+              </div>
+              <button class="primary" id="traceButton" type="button" ${state.traced >= level.lengths.length ? "disabled" : ""}>沿边走一步</button>
+              <div class="segment-list">${segments}</div>
+            </section>
+          </div>
+        `;
+
+        els.playground.querySelector("#traceButton").addEventListener("click", traceNextSegment);
+      }
+
+      function renderPictorial() {
+        const level = currentLevel();
+        const edges = perimeterEdges(level);
+        const marked = new Set(state.markedEdges);
+        const cells = [];
+        for (let y = 0; y < level.rows; y += 1) {
+          for (let x = 0; x < level.cols; x += 1) {
+            const filled = level.cells.some(([cellX, cellY]) => cellX === x && cellY === y);
+            cells.push(`<div class="cell ${filled ? "filled" : ""}"></div>`);
+          }
+        }
+        const buttons = edges
+          .map((edge) => {
+            const left = `${(edge.x1 / level.cols) * 100}%`;
+            const top = `${(edge.y1 / level.rows) * 100}%`;
+            const width = `${((edge.x2 - edge.x1) / level.cols) * 100}%`;
+            const height = `${((edge.y2 - edge.y1) / level.rows) * 100}%`;
+            const style = edge.orientation === "horizontal"
+              ? `left:${left}; top:${top}; width:${width};`
+              : `left:${left}; top:${top}; height:${height};`;
+            return `
+              <button
+                class="edge-button ${edge.orientation} ${marked.has(edge.key) ? "marked" : ""}"
+                style="${style}"
+                data-edge="${edge.key}"
+                type="button"
+                aria-label="外边小格边"
+              ></button>
+            `;
+          })
+          .join("");
+        const bits = edges
+          .map((_, index) => `<span class="count-bit ${index < state.markedEdges.length ? "on" : ""}">${index + 1}</span>`)
+          .join("");
+
+        els.playground.innerHTML = `
+          <div class="scene-line">
+            <strong>方格描边</strong>
+            <span>已描 ${state.markedEdges.length}/${edges.length} 条</span>
+          </div>
+          <section class="grid-card">
+            <h3>每条小格边代表 1 个长度单位</h3>
+            <div class="tile-board-wrap">
+              <div class="tile-board" style="--rows: ${level.rows}; --cols: ${level.cols}">
+                ${cells.join("")}
+                ${buttons}
+              </div>
+            </div>
+            <div class="count-strip" aria-label="边数计数">${bits}</div>
+          </section>
+        `;
+
+        els.playground.querySelectorAll(".edge-button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const key = button.dataset.edge;
+            if (!state.markedEdges.includes(key)) {
+              state.markedEdges.push(key);
+              if (state.markedEdges.length === edges.length) state.score += 1;
+              render();
+            }
+          });
+        });
+      }
+
+      function renderAbstract() {
+        const level = currentLevel();
+        const answer = perimeterOf(level);
+        const formulaChoices = level.formulaChoices
+          .map((formula) => {
+            const selected = state.selectedFormula === formula;
+            const wrong = selected && formula !== level.formula;
+            return `<button class="formula-choice ${selected && !wrong ? "selected" : ""} ${wrong ? "wrong" : ""}" data-formula="${formula}" type="button" ${state.solved ? "disabled" : ""}>${formula}</button>`;
+          })
+          .join("");
+        const answerChoices = [answer - 2, answer, answer + 2]
+          .filter((value, index, arr) => value > 0 && arr.indexOf(value) === index)
+          .sort((a, b) => a - b)
+          .map((value) => `<button class="answer-choice ${state.solved && value === answer ? "correct" : ""}" data-value="${value}" type="button" ${state.solved ? "disabled" : ""}>${value} ${level.unit}</button>`)
+          .join("");
+
+        els.playground.innerHTML = `
+          <section class="abstract-card">
+            <h3>先选算式，再写答案</h3>
+            <div class="formula-row">${formulaChoices}</div>
+            <div class="equation" aria-label="周长答案">
+              <span>周长</span>
+              <span>=</span>
+              <input id="answerInput" type="number" inputmode="numeric" aria-label="周长答案" ${state.solved ? `value="${answer}" disabled` : ""} />
+              <span>${level.unit}</span>
+            </div>
+            <div class="answer-row">
+              <button class="primary" id="checkButton" type="button" ${state.solved ? "disabled" : ""}>检查</button>
+              <span id="checkText">${state.solved ? "答对了" : "也可以直接选一个答案"}</span>
+            </div>
+            <div class="choice-grid">${answerChoices}</div>
+          </section>
+        `;
+
+        const input = els.playground.querySelector("#answerInput");
+        const checkButton = els.playground.querySelector("#checkButton");
+        const checkText = els.playground.querySelector("#checkText");
+
+        els.playground.querySelectorAll(".formula-choice").forEach((button) => {
+          button.addEventListener("click", () => {
+            state.selectedFormula = button.dataset.formula;
+            render();
+          });
+        });
+
+        function checkAnswer(value) {
+          if (state.selectedFormula !== level.formula) {
+            state.misses += 1;
+            checkText.textContent = "先确认算式：周长要把每一段外边都加进去。";
+            return;
+          }
+          if (value === answer) {
+            if (!state.solved) {
+              state.solved = true;
+              state.score += state.misses === 0 ? 2 : 1;
+            }
+            render();
+            return;
+          }
+          state.misses += 1;
+          checkText.textContent = "还差一点：回头看每一段外边有没有漏加。";
+          input.value = "";
+          input.focus();
+        }
+
+        checkButton.addEventListener("click", () => checkAnswer(Number(input.value)));
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") checkAnswer(Number(input.value));
+        });
+        els.playground.querySelectorAll(".answer-choice").forEach((button) => {
+          button.addEventListener("click", () => {
+            const value = Number(button.dataset.value);
+            if (value !== answer) button.classList.add("wrong");
+            checkAnswer(value);
+          });
+        });
+      }
+
+      function resultHint() {
+        const right = state.testAnswers.filter(Boolean).length;
+        if (right === tests.length) return "掌握得很稳：能区分外边界、会计算、也知道周长不决定形状。";
+        if (right === 2) return "基本掌握了。再练一题“里面的线不算”和“单位要写上”会更稳。";
+        return "还需要回到 C 和 P：先围一圈、描一圈，再写算式。";
+      }
+
+      function renderTest() {
+        const finished = state.testAnswers.length >= tests.length;
+        if (finished) {
+          const right = state.testAnswers.filter(Boolean).length;
+          const percent = Math.round((right / tests.length) * 100);
+          els.playground.innerHTML = `
+            <section class="test-card">
+              <h3>学习检测结果</h3>
+              <div class="result-box">
+                <strong>掌握度：${percent}/100</strong>
+                <p>${resultHint()}</p>
+              </div>
+              <p>关键句：周长是封闭图形外边一圈的总长度。里面的线不算，每段外边都要算，答案要带长度单位。</p>
+            </section>
+          `;
+          return;
+        }
+
+        const test = tests[state.testIndex];
+        const answered = state.testAnswers.length > state.testIndex;
+        const options = test.options
+          .map((option, index) => {
+            const correct = answered && index === test.answer;
+            const wrong = answered && state.testAnswers[state.testIndex] === false && index !== test.answer;
+            return `<button class="test-option ${correct ? "correct" : ""} ${wrong ? "wrong" : ""}" data-index="${index}" type="button" ${answered ? "disabled" : ""}>${option}</button>`;
+          })
+          .join("");
+
+        els.playground.innerHTML = `
+          <section class="test-card">
+            <h3>${test.prompt}</h3>
+            <div class="test-options">${options}</div>
+            <p id="testFeedback">${answered ? test.feedback : "选出你认为正确的一项。"}</p>
+          </section>
+        `;
+
+        els.playground.querySelectorAll(".test-option").forEach((button) => {
+          button.addEventListener("click", () => {
+            const chosen = Number(button.dataset.index);
+            const isRight = chosen === test.answer;
+            state.testAnswers[state.testIndex] = isRight;
+            if (isRight) state.score += 1;
+            state.testIndex += 1;
+            render();
+          });
+        });
+      }
+
+      function render() {
+        updateShell();
+        updateWords();
+        if (state.stage === "concrete") renderConcrete();
+        if (state.stage === "pictorial") renderPictorial();
+        if (state.stage === "abstract") renderAbstract();
+        if (state.stage === "test") renderTest();
+      }
+
+      els.cpaSteps.forEach((button) => {
+        button.addEventListener("click", () => setStage(button.dataset.stage));
+      });
+
+      els.continueButton.addEventListener("click", nextStep);
+
+      els.sayButton.addEventListener("click", () => {
+        const level = currentLevel();
+        els.coachLine.textContent = `周长就是沿着${level.title}外边走一圈，把 ${level.lengths.join(" + ")} 这些边长加起来。`;
+      });
+
+      els.hintButton.addEventListener("click", () => {
+        const level = currentLevel();
+        if (state.stage === "concrete") {
+          els.coachHint.textContent = "想象你拿着绳子贴着外边走，走到拐角就换下一条边。";
+        } else if (state.stage === "pictorial") {
+          els.coachHint.textContent = "只点蓝色格子碰到白色空地的边；蓝色格子和蓝色格子中间的边不算。";
+        } else if (state.stage === "abstract") {
+          els.coachHint.textContent = `这关正确算式是把 ${level.lengths.join("、")} 全部放进去。`;
+        } else {
+          els.coachHint.textContent = "检测题先问自己：它在说外边界吗？有没有把面积和周长混在一起？";
+        }
+      });
+
+      els.againButton.addEventListener("click", resetLevel);
+      els.restartButton.addEventListener("click", restartGame);
+
+      function traceNextSegment() {
+        const level = currentLevel();
+        if (state.stage !== "concrete" || state.traced >= level.lengths.length) return;
+        state.traced += 1;
+        if (state.traced === level.lengths.length) state.score += 1;
+        render();
+      }
+
+      document.addEventListener("click", (event) => {
+        if (state.stage !== "concrete") return;
+        const traceTarget = event.target.closest(".shape-yard");
+        if (!traceTarget) return;
+        traceNextSegment();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
